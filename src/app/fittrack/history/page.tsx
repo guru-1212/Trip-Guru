@@ -2,7 +2,8 @@
 
 import { useState, useMemo } from 'react';
 import dayjs from 'dayjs';
-import { History, Share2, Calendar, Timer, TrendingUp, Dumbbell, Filter, Target as TargetIcon } from 'lucide-react';
+import Link from 'next/link';
+import { History, Share2, Calendar, Timer, TrendingUp, Dumbbell, Filter, Target as TargetIcon, House } from 'lucide-react';
 import { PageTransition } from '@/components/workout/PageTransition';
 import { useWorkoutStore } from '@/workout/WorkoutContext';
 import { formatDuration, formatWeight, toSubVariationLabel } from '@/workout/utils';
@@ -135,6 +136,13 @@ export default function HistoryPage() {
             <p className="ft-subtitle mt-1">Review and share your past sessions.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2 mt-2 sm:mt-0">
+            <Link
+              href="/fittrack/home-workout?tab=history"
+              className="ft-btn ft-btn--secondary ft-btn--sm flex items-center gap-2"
+            >
+              <House className="h-4 w-4" />
+              Home Workouts
+            </Link>
             <button
               onClick={handleShareThisWeek}
               className="ft-btn ft-btn--secondary ft-btn--sm flex items-center gap-2"

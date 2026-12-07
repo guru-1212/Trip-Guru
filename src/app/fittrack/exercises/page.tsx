@@ -1,16 +1,17 @@
 'use client';
 
-import { useState } from 'react';
-import { Dumbbell, Flame, ImageOff, Search, Wind } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Dumbbell, Flame, House, ImageOff, Search, Wind } from 'lucide-react';
 import { PageTransition } from '@/components/workout/PageTransition';
 import { ExerciseLibraryManager } from '@/components/workout/ExerciseLibraryManager';
 import { MobilityLibraryManager } from '@/components/workout/MobilityLibraryManager';
+import { HomeExerciseLibraryManager } from '@/components/home/HomeExerciseLibraryManager';
 import { useWorkoutStore } from '@/workout/WorkoutContext';
 import { MUSCLE_COLORS } from '@/workout/constants';
 import type { BodyPartFilter, ImageUploadFilter } from '@/workout/types';
 import { cn } from '@/lib/utils';
 
-type LibraryTab = 'workouts' | 'warmup' | 'stretch';
+type LibraryTab = 'workouts' | 'home' | 'warmup' | 'stretch';
 
 const BODY_PART_FILTERS: { id: BodyPartFilter; label: string }[] = [
   { id: 'All', label: 'All' },
@@ -29,7 +30,8 @@ const IMAGE_FILTERS: { id: ImageUploadFilter; label: string; icon?: typeof Image
 ];
 
 const LIBRARY_TABS: { id: LibraryTab; label: string; icon: typeof Dumbbell }[] = [
-  { id: 'workouts', label: 'Workouts', icon: Dumbbell },
+  { id: 'workouts', label: 'Gym Workouts', icon: Dumbbell },
+  { id: 'home', label: 'Home (no equipment)', icon: House },
   { id: 'warmup', label: 'Warm-up', icon: Flame },
   { id: 'stretch', label: 'Stretching', icon: Wind },
 ];
@@ -41,6 +43,12 @@ export default function ExercisesPage() {
   const [bodyPart, setBodyPart] = useState<BodyPartFilter>('All');
   const [imageFilter, setImageFilter] = useState<ImageUploadFilter>('all');
 
+  // Deep link from the Home Workout page: /fittrack/exercises?library=home
+  useEffect(() => {
+    const lib = new URLSearchParams(window.location.search).get('library');
+    if (lib === 'home' || lib === 'warmup' || lib === 'stretch' || lib === 'workouts') setLibraryTab(lib);
+  }, []);
+
   if (!hydrated) return <div className="text-muted-foreground">Loading...</div>;
 
   return (
@@ -49,7 +57,7 @@ export default function ExercisesPage() {
         <header>
           <h1 className="ft-title text-2xl font-bold">Exercise Library</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Manage workout exercises, warm-up moves, stretching, and images in one place. Changes sync everywhere
+            Manage gym exercises, no-equipment home exercises, warm-up moves, stretching, and images/GIFs in one place. Changes sync everywhere
             automatically.
           </p>
         </header>
@@ -73,7 +81,9 @@ export default function ExercisesPage() {
                         ? 'bg-orange-500 border-orange-500 text-white'
                         : id === 'stretch'
                           ? 'bg-teal-500 border-teal-500 text-white'
-                          : 'bg-primary border-primary text-white'
+                          : id === 'home'
+                            ? 'bg-violet-500 border-violet-500 text-white'
+                            : 'bg-primary border-primary text-white'
                       : 'border-border text-muted-foreground hover:border-primary/30 hover:text-foreground'
                   )}
                 >
@@ -92,7 +102,9 @@ export default function ExercisesPage() {
             placeholder={
               libraryTab === 'workouts'
                 ? 'Search exercises, muscles, or variations...'
-                : libraryTab === 'warmup'
+                : libraryTab === 'home'
+                  ? 'Search home exercises, muscles, or focus (core, cardio)...'
+                  : libraryTab === 'warmup'
                   ? 'Search warm-up moves, muscles, or splits...'
                   : 'Search stretches, muscles, or splits...'
             }
@@ -168,6 +180,8 @@ export default function ExercisesPage() {
 
         {libraryTab === 'workouts' ? (
           <ExerciseLibraryManager search={search} bodyPart={bodyPart} imageFilter={imageFilter} />
+        ) : libraryTab === 'home' ? (
+          <HomeExerciseLibraryManager search={search} bodyPart={bodyPart} imageFilter={imageFilter} />
         ) : (
           <MobilityLibraryManager
             mobilityType={libraryTab === 'warmup' ? 'warmup' : 'stretch'}

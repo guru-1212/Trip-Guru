@@ -9,6 +9,7 @@
 | Area | Routes | Key code |
 |------|--------|----------|
 | Shell | `/fittrack/*` (`src/app/fittrack/layout.tsx`) | `FitTrackNavbar`, `WorkoutSidebar`, `WorkoutBottomNav`, `GlobalWorkoutTimer`, `GlobalRestTimer` |
+| Home workout | `/fittrack/home-workout` (routines, build-your-own, live session, history); Library → Home tab | `src/workout/homeWorkout.ts`, `src/hooks/useHomeWorkouts.ts`, `src/components/home/*`, `src/firebase/homeWorkout.firestore.ts` |
 | Workout | `/fittrack/workout`, `/fittrack/history`, `/fittrack/exercises` | `src/app/fittrack/workout/page.tsx`, `src/components/workout/*`, `src/workout/*` |
 | Progress | `/fittrack/progress`, `/recap`, `/body`, `/weight`, `/progress-photos`, `/calendar`, `/analytics`, `/checklist` | `src/components/fittrack/*`, `src/workout/analytics.ts`, `recovery.ts`, `bodyDistribution.ts` |
 | Water | `/fittrack/water` | `src/hooks/useWaterTracker.ts`, `src/components/water/*`, `src/firebase/water.firestore.ts` |
@@ -35,6 +36,8 @@
 | `users/{uid}/fittrack/state` | `FitTrackStateDoc`: PRs, habits, weekly goals, checklist, custom variations, `splitExtras`, `splitTodayPicks`, `splitSequenceLocked`, `activeWorkout`, `restDays` |
 | `users/{uid}/fittrackWorkouts/{id}` | `WorkoutSession` (exercise order = array order) |
 | `users/{uid}/fittrackCustomExercises`, `fittrackBodyStats`, `fittrackProgressPhotos`, `fittrackReminders` | supporting collections |
+| `users/{uid}/fittrackHomeExercises/{id}` | Home (no-equipment) workouts: custom exercises (`builtIn: false`) and overrides/GIF media for the built-ins in `src/workout/homeWorkout.ts` (`builtIn: true`) |
+| `users/{uid}/fittrackHomeWorkouts/{id}` | Completed home sessions (`HomeWorkoutSession`); separate from gym `fittrackWorkouts` so PRs/volume/analytics are unaffected. Media in Storage at `users/{uid}/fittrack/home/...` (original file kept so GIFs animate) |
 | `users/{uid}/waterSettings`, `waterLogs`, `waterReminders` · `users/{uid}/nutrition*` | water / diet |
 | `fittrackPartners/{ownerId}_{partnerId}` | partner invites; partners read/write the owner's `users/{owner}/...` (see `firestore.rules`) |
 | `globalFoods` | shared food database |

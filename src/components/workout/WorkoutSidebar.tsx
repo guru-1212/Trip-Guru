@@ -19,6 +19,7 @@ import {
   Camera,
   Sparkles,
   PersonStanding,
+  House,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -27,6 +28,7 @@ const navItems = [
   { href: '/fittrack/water', label: 'Water', icon: Droplets },
   { href: '/fittrack/diet', label: 'Diet', icon: Utensils },
   { href: '/fittrack/workout', label: 'Workout', icon: Dumbbell },
+  { href: '/fittrack/home-workout', label: 'Home Workout', icon: House },
   { href: '/fittrack/history', label: 'History', icon: History },
   { href: '/fittrack/calendar', label: 'Calendar', icon: CalendarDays },
   { href: '/fittrack/exercises', label: 'Exercises', icon: BookOpen },

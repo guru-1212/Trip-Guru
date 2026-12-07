@@ -32,6 +32,7 @@ import {
   GripVertical,
 } from 'lucide-react';
 import { PageTransition } from '@/components/workout/PageTransition';
+import { WorkoutModeSwitch } from '@/components/home/WorkoutModeSwitch';
 import { WorkoutShareCard } from '@/components/workout/WorkoutShareCard';
 import { VariationSelector } from '@/components/workout/VariationSelector';
 import { SessionSetRow } from '@/components/workout/SessionSetRow';
@@ -2081,6 +2082,7 @@ export default function WorkoutPage() {
   return (
     <PageTransition>
       <div className={cn('space-y-6', selectedSplit && 'pb-28')}>
+        <WorkoutModeSwitch active="gym" />
         <header className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h1 className="ft-title-lg">{getGreeting()}, {profile.name.split(' ')[0]}</h1>

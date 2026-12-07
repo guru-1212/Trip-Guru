@@ -91,3 +91,36 @@ export async function uploadFitTrackProgressPhoto(
   const url = await uploadFileWithProgress(path, file, onProgress);
   return { url, path };
 }
+
+/**
+ * Upload media (GIF / image) for a home-workout exercise. The original file is
+ * uploaded untouched so animated GIFs keep animating (the gym variation upload
+ * re-encodes to JPEG, which would flatten a GIF to its first frame).
+ */
+export async function uploadFitTrackHomeExerciseMedia(
+  uid: string,
+  exerciseId: string,
+  ext: string,
+  file: File | Blob,
+  onProgress?: (fraction: number) => void
+): Promise<{ url: string; path: string }> {
+  const safeId = sanitizeStorageSegment(exerciseId);
+  const safeExt = sanitizeStorageSegment(ext) || 'bin';
+  const path = `users/${uid}/fittrack/home/${safeId}/${Date.now()}.${safeExt}`;
+  const contentType = file.type || undefined;
+  const storageRef = ref(getFirebaseStorage(), path);
+  const url = await new Promise<string>((resolve, reject) => {
+    const task = uploadBytesResumable(storageRef, file, contentType ? { contentType } : undefined);
+    task.on(
+      'state_changed',
+      (snap) => {
+        if (snap.totalBytes > 0) onProgress?.(snap.bytesTransferred / snap.totalBytes);
+      },
+      reject,
+      () => {
+        getDownloadURL(task.snapshot.ref).then(resolve).catch(reject);
+      }
+    );
+  });
+  return { url, path };
+}
