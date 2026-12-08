@@ -2,6 +2,7 @@
 import { beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { __calls, __script } from './fakes/genai';
+import { askAi } from '../src/ai/askAi';
 import { runAskAi } from '../src/ai/gemini';
 import { ALICE, ctxFor, day, get, seed, today } from './helpers';
 
@@ -95,4 +96,19 @@ test('falls back to the next model when the first is unavailable', async () => {
   const r = await ask('hello');
   assert.equal(r.reply, 'hi from fallback');
   assert.notEqual(__calls[0].model, __calls[1].model);
+});
+
+// The Firebase web SDK encodes `undefined` object fields as null before sending, so the
+// callable must accept the request in that shape (this broke every message from the app).
+test('callable accepts the request shape the web SDK actually sends', async () => {
+  process.env.GEMINI_API_KEY = 'test-key';
+  const invoke = (data: any) => askAi.run({ data, auth: { uid: ALICE, token: { name: 'Alice' } } } as any);
+
+  __script.push(() => [call('log_water', { amount_ml: 250 })]);
+  const paused: any = await invoke({ history: [], message: 'log a glass of water', decisions: null });
+  assert.equal(paused.pendingActions.length, 1);
+
+  __script.push(() => [{ text: 'Done.' }]);
+  const done: any = await invoke({ history: paused.history, message: null, decisions: { [paused.pendingActions[0].callId]: true } });
+  assert.equal(done.reply, 'Done.');
 });

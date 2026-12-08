@@ -33,8 +33,9 @@ const requestSchema = z
       )
       .max(200)
       .default([]),
-    message: z.string().trim().min(1).max(4000).optional(),
-    decisions: z.record(z.string().max(100), z.boolean()).optional(),
+    // nullish: the Firebase web SDK sends fields that are `undefined` as null.
+    message: z.string().trim().min(1).max(4000).nullish(),
+    decisions: z.record(z.string().max(100), z.boolean()).nullish(),
   })
   .refine((d) => d.message || d.decisions, 'Send a message or decisions');
 
@@ -61,7 +62,11 @@ export const askAi = onCall(
   async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in to use Ask AI.');
     const parsed = requestSchema.safeParse(request.data);
-    if (!parsed.success) throw new HttpsError('invalid-argument', 'Invalid request.');
+    if (!parsed.success) {
+      // Field paths and codes only, never the user's text.
+      console.warn('[ask-ai] invalid request', parsed.error.issues.map((i) => `${i.path.join('.')}:${i.code}`));
+      throw new HttpsError('invalid-argument', 'Invalid request.');
+    }
 
     const uid = request.auth.uid;
     if (!(await consumeRateLimit(`askai_${uid}`, ASK_AI_MESSAGES_PER_MINUTE))) {
@@ -82,8 +87,8 @@ export const askAi = onCall(
         ctx,
         userName,
         history: trimHistory(parsed.data.history as Content[]),
-        message: parsed.data.message,
-        decisions: parsed.data.decisions,
+        message: parsed.data.message ?? undefined,
+        decisions: parsed.data.decisions ?? undefined,
       });
       return result;
     } catch (err) {
