@@ -17,6 +17,7 @@
   "dependencies": {
     "@hookform/resolvers": "^3",
     "@mediapipe/tasks-vision": "^1.0.1",
+    "@mlc-ai/web-llm": "^0.2.89",
     "@radix-ui/react-avatar": "^1",
     "@radix-ui/react-dialog": "^1",
     "@radix-ui/react-dropdown-menu": "^2.1.16",
