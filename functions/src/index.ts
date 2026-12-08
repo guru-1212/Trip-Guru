@@ -146,3 +146,4 @@ export const rescheduleWaterRemindersCallable = onCall(async (request) => {
  */
 export { askAi } from './ai/askAi';
 export { mcp } from './ai/mcp/http';
+export { getUsage } from './usage';

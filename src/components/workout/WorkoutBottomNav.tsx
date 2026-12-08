@@ -22,6 +22,7 @@ import {
   PersonStanding,
   House,
   Bot,
+  Gauge,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -43,6 +44,7 @@ const navItems = [
   { href: '/fittrack/weight', label: 'Weight', icon: Scale },
   { href: '/fittrack/analytics', label: 'Analytics', icon: BarChart3 },
   { href: '/fittrack/checklist', label: 'Tasks', icon: CheckSquare },
+  { href: '/fittrack/usage', label: 'Usage', icon: Gauge },
   { href: '/fittrack/profile', label: 'Profile', icon: User },
 ];
 

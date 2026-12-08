@@ -20,3 +20,6 @@ public/mediapipe
 
 # test bundles
 .test-build
+
+# Private function settings (owner email etc.)
+functions/.env

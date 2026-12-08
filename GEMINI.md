@@ -15,6 +15,7 @@
 | Water | `/fittrack/water` | `src/hooks/useWaterTracker.ts`, `src/components/water/*`, `src/firebase/water.firestore.ts` |
 | Diet | `/fittrack/diet`, `/fittrack/food-database` | `src/hooks/useDietTracker.ts`, `src/components/nutrition/*`, `src/lib/nutrition/*` |
 | Profile / account | `/fittrack/profile` | `src/components/profile/*` (account, push, Google Calendar), `TrainingPartnersSection` |
+| Usage | `/fittrack/usage` (free-quota meters, owner only) | `functions/src/usage.ts` (`getUsage`; `OWNER_EMAILS` in the git-ignored `functions/.env`) |
 | Auth | `/login`, `/register` | `src/firebase/auth.ts`, `ProtectedRoute` |
 
 `/`, `/dashboard` and `/profile` redirect to `/fittrack/...` for old bookmarks and installed PWAs.
