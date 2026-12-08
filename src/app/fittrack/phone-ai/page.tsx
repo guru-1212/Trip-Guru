@@ -10,6 +10,7 @@ import { Cpu, Download, Loader2, Play, Trash2 } from 'lucide-react';
 import type { MLCEngine } from '@mlc-ai/web-llm';
 
 const MODELS = [
+  { key: 'tiny', label: 'Tiny · SmolLM2 360M', f16: 'SmolLM2-360M-Instruct-q4f16_1-MLC', f32: 'SmolLM2-360M-Instruct-q4f32_1-MLC' },
   { key: 'small', label: 'Small · Llama 3.2 1B', f16: 'Llama-3.2-1B-Instruct-q4f16_1-MLC', f32: 'Llama-3.2-1B-Instruct-q4f32_1-MLC' },
   { key: 'medium', label: 'Medium · Qwen3 1.7B', f16: 'Qwen3-1.7B-q4f16_1-MLC', f32: 'Qwen3-1.7B-q4f32_1-MLC' },
   { key: 'large', label: 'Large · Llama 3.2 3B', f16: 'Llama-3.2-3B-Instruct-q4f16_1-MLC', f32: 'Llama-3.2-3B-Instruct-q4f32_1-MLC' },
@@ -56,7 +57,7 @@ interface Device {
 
 export default function PhoneAiTestPage() {
   const [device, setDevice] = useState<Device | null>(null);
-  const [modelKey, setModelKey] = useState<(typeof MODELS)[number]['key']>('small');
+  const [modelKey, setModelKey] = useState<(typeof MODELS)[number]['key']>('tiny');
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState<string | null>(null);
@@ -64,6 +65,36 @@ export default function PhoneAiTestPage() {
   const [results, setResults] = useState<Result[]>([]);
   const [error, setError] = useState('');
   const engineRef = useRef<MLCEngine | null>(null);
+  const gpuLog = useRef('');
+
+  // WebLLM only reports WHY the graphics chip dropped the model through console.error.
+  useEffect(() => {
+    const original = console.error;
+    console.error = (...args: unknown[]) => {
+      if (/device lost|webgpu/i.test(String(args[0]))) {
+        gpuLog.current = args
+          .map((a) => {
+            const info = a as { reason?: string; message?: string } | null;
+            return info && typeof info === 'object' ? [info.reason, info.message].filter(Boolean).join(': ') : String(a);
+          })
+          .join(' ');
+      }
+      original(...args);
+    };
+    return () => {
+      console.error = original;
+    };
+  }, []);
+
+  /** A lost graphics device disposes the model, so drop it and let the user load again. */
+  const fail = (e: unknown) => {
+    const message = (e as Error)?.message || String(e);
+    setError([message, gpuLog.current].filter(Boolean).join(' — '));
+    if (/disposed|device.*lost|lost.*device/i.test(`${message} ${gpuLog.current}`)) {
+      engineRef.current = null;
+      setLoaded(null);
+    }
+  };
 
   const model = MODELS.find((m) => m.key === modelKey)!;
   const modelId = device?.f16 ? model.f16 : model.f32;
@@ -91,6 +122,7 @@ export default function PhoneAiTestPage() {
     setBusy(true);
     setError('');
     setResults([]);
+    gpuLog.current = '';
     const started = performance.now();
     try {
       // Ask the browser not to evict the downloaded model when storage runs low.
@@ -99,12 +131,17 @@ export default function PhoneAiTestPage() {
       await engineRef.current?.unload();
       engineRef.current = null;
       setLoaded(null);
-      engineRef.current = await CreateMLCEngine(modelId, { initProgressCallback: (p) => setStatus(p.text) });
+      // A short context window needs much less graphics memory than the default 4096.
+      engineRef.current = await CreateMLCEngine(
+        modelId,
+        { initProgressCallback: (p) => setStatus(p.text) },
+        { context_window_size: 1024 }
+      );
       setLoaded(modelId);
       setLoadSec((performance.now() - started) / 1000);
       setStatus('');
     } catch (e) {
-      setError((e as Error)?.message || String(e));
+      fail(e);
       setStatus('');
     } finally {
       setBusy(false);
@@ -116,6 +153,7 @@ export default function PhoneAiTestPage() {
     if (!engine) return;
     setBusy(true);
     setError('');
+    gpuLog.current = '';
     const done: Result[] = [];
     try {
       for (const t of TESTS) {
@@ -152,7 +190,7 @@ export default function PhoneAiTestPage() {
         setResults([...done]);
       }
     } catch (e) {
-      setError((e as Error)?.message || String(e));
+      fail(e);
     } finally {
       setBusy(false);
     }
@@ -202,7 +240,7 @@ export default function PhoneAiTestPage() {
       </div>
 
       <div className="ft-card ft-card-padded space-y-3">
-        <p className="text-sm font-semibold">1. Pick a model (start with Small, on Wi-Fi)</p>
+        <p className="text-sm font-semibold">1. Pick a model (on Wi-Fi). Keep the screen on while testing.</p>
         <div className="flex flex-wrap gap-2">
           {MODELS.map((m) => (
             <button
@@ -229,7 +267,7 @@ export default function PhoneAiTestPage() {
         </div>
         {status && <p className="text-xs text-muted-foreground break-words">{status}</p>}
         {loaded && loadSec !== null && <p className="text-xs">Loaded in <b>{loadSec.toFixed(0)} s</b></p>}
-        {error && <p className="text-sm text-destructive break-words">{error}</p>}
+        {error && <p className="text-sm text-destructive break-words whitespace-pre-wrap">{error}</p>}
       </div>
 
       {results.map((r) => (
