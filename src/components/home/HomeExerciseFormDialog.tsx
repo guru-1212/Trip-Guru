@@ -73,7 +73,7 @@ function NumberField({
           inputMode="numeric"
           min={min}
           max={max}
-          className="ft-input"
+          className="ft-input min-w-0 w-full"
           value={Number.isFinite(value) ? value : ''}
           onChange={(e) => onChange(Number(e.target.value))}
         />
@@ -150,7 +150,7 @@ export function HomeExerciseFormDialog({ open, onOpenChange, exercise, onSubmit 
 
   return (
     <Dialog open={open} onOpenChange={(o) => !saving && onOpenChange(o)}>
-      <DialogContent className="sm:max-w-[520px] rounded-2xl">
+      <DialogContent className="w-[calc(100%-1.5rem)] sm:max-w-[520px] rounded-2xl max-[400px]:p-4 max-h-[90dvh]">
         <DialogHeader>
           <DialogTitle className="text-xl font-black tracking-tight">
             {exercise ? `Edit ${exercise.name}` : 'Add home exercise'}
@@ -215,7 +215,7 @@ export function HomeExerciseFormDialog({ open, onOpenChange, exercise, onSubmit 
 
           <div className="space-y-1">
             <span className="ft-label">Counted by</span>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {(['reps', 'time'] as HomeMeasure[]).map((m) => (
                 <button
                   key={m}
@@ -229,7 +229,7 @@ export function HomeExerciseFormDialog({ open, onOpenChange, exercise, onSubmit 
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-3 gap-2 min-[400px]:gap-3">
             <NumberField label="Sets" value={input.defaultSets} min={1} max={20} onChange={(v) => patch({ defaultSets: v })} />
             {input.measure === 'reps' ? (
               <NumberField label="Reps" value={input.defaultReps} min={1} max={1000} onChange={(v) => patch({ defaultReps: v })} />
@@ -241,7 +241,7 @@ export function HomeExerciseFormDialog({ open, onOpenChange, exercise, onSubmit 
 
           <div className="space-y-1">
             <span className="ft-label">Level</span>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {LEVELS.map((l) => (
                 <button
                   key={l}

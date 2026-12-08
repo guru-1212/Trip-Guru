@@ -74,6 +74,9 @@ import {
   isPR,
   formatDuration,
   formatCountdownHMS,
+  workoutElapsedSeconds,
+  isWorkoutTimerCapped,
+  MAX_WORKOUT_SECONDS,
   formatWeight,
   displayWeight,
   inputToKg,
@@ -447,10 +450,19 @@ export default function WorkoutPage() {
 
   useEffect(() => {
     if (!activeWorkout) return;
-    const tick = () => setElapsed(Math.floor((Date.now() - activeWorkout.startedAt) / 1000));
+    // The clock freezes at 3h (MAX_WORKOUT_SECONDS) so a forgotten workout
+    // doesn't save as a 7-hour session; the user still saves or discards it.
+    let id: ReturnType<typeof setInterval> | undefined;
+    const tick = () => {
+      const next = workoutElapsedSeconds(activeWorkout.startedAt);
+      setElapsed(next);
+      if (next >= MAX_WORKOUT_SECONDS && id) clearInterval(id);
+    };
     tick();
-    const id = setInterval(tick, 1000);
-    return () => clearInterval(id);
+    if (!isWorkoutTimerCapped(activeWorkout.startedAt)) id = setInterval(tick, 1000);
+    return () => {
+      if (id) clearInterval(id);
+    };
   }, [activeWorkout]);
 
   const lastTrained = useMemo(() => {
@@ -1455,6 +1467,33 @@ export default function WorkoutPage() {
               </button>
             </div>
           </header>
+
+          {elapsed >= MAX_WORKOUT_SECONDS && (
+            <div
+              role="status"
+              className="ft-card ft-card-padded !py-3 border-amber-500/40 bg-amber-500/10 space-y-2"
+            >
+              <p className="text-sm font-bold text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
+                <Timer className="h-4 w-4 shrink-0" />
+                Timer stopped after 3 hours
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Looks like this workout was left running. Duration is capped at 3h. Save what you logged or discard it.
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" className="ft-btn ft-btn--primary ft-btn--sm" onClick={() => setShowSummary(true)}>
+                  <CheckCircle2 className="h-4 w-4" /> Finish &amp; save
+                </button>
+                <button
+                  type="button"
+                  className="ft-btn ft-btn--secondary ft-btn--sm !text-red-500"
+                  onClick={() => setShowCancelDialog(true)}
+                >
+                  <X className="h-4 w-4" /> Discard
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Exercises */}
           <div className="space-y-6">

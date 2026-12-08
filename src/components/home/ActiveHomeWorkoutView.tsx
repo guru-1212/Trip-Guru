@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, ChevronUp, Minus, Pause, Play, Plus, Timer, Trash2, X } from 'lucide-react';
+import dayjs from 'dayjs';
+import { AlertTriangle, ArrowLeft, Check, ChevronDown, ChevronUp, Clock, Minus, Pause, Play, Plus, Save, Timer, Trash2, X } from 'lucide-react';
 import { HomeExerciseMedia, HomeMediaPreview } from './HomeExerciseMedia';
 import {
   countHomeDoneSets,
@@ -12,7 +13,7 @@ import {
   type HomeExercise,
   type HomeSessionExercise,
 } from '@/workout/homeWorkout';
-import { formatDuration } from '@/workout/utils';
+import { MAX_WORKOUT_SECONDS, formatClock, formatDuration, workoutElapsedSeconds } from '@/workout/utils';
 import { cn } from '@/lib/utils';
 
 interface ActiveHomeWorkoutViewProps {
@@ -82,7 +83,19 @@ export function ActiveHomeWorkoutView({ active, library, onChange, onFinish, onD
   const libraryById = useMemo(() => new Map(library.map((e) => [e.id, e])), [library]);
   const done = countHomeDoneSets(active.exercises);
   const total = countHomeTotalSets(active.exercises);
-  const elapsed = Math.max(0, Math.floor((now - active.startedAt) / 1000));
+  const elapsed = workoutElapsedSeconds(active.startedAt, now);
+  const capped = elapsed >= MAX_WORKOUT_SECONDS;
+  const startedLabel = dayjs(active.startedAt).isSame(dayjs(now), 'day')
+    ? dayjs(active.startedAt).format('h:mm A')
+    : dayjs(active.startedAt).format('ddd h:mm A');
+  const doneReps = active.exercises.reduce(
+    (n, e) => n + (e.measure === 'reps' ? e.sets.filter((s) => s.done).reduce((m, s) => m + s.actual, 0) : 0),
+    0
+  );
+  const doneSeconds = active.exercises.reduce(
+    (n, e) => n + (e.measure === 'time' ? e.sets.filter((s) => s.done).reduce((m, s) => m + s.actual, 0) : 0),
+    0
+  );
   const restLeft = restEndsAt ? Math.ceil((restEndsAt - now) / 1000) : 0;
 
   const timerRemaining = setTimer
@@ -262,11 +275,16 @@ export function ActiveHomeWorkoutView({ active, library, onChange, onFinish, onD
       <header className="ft-card ft-card-padded sticky top-0 z-30 !py-3">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[10px] font-black uppercase tracking-widest text-primary">Home workout · live</p>
+            <p className="text-[10px] font-black uppercase tracking-widest text-primary">
+              Home workout · {capped ? 'stopped' : 'live'}
+            </p>
             <h1 className="ft-title truncate">{active.title}</h1>
+            <p className="text-[11px] text-muted-foreground inline-flex items-center gap-1 mt-0.5">
+              <Clock className="h-3 w-3 shrink-0" /> Started {startedLabel}
+            </p>
           </div>
           <div className="text-right shrink-0">
-            <p className="text-xl font-black tabular-nums">{formatDuration(elapsed)}</p>
+            <p className={cn('text-xl font-black tabular-nums', capped && 'text-amber-500')}>{formatClock(elapsed)}</p>
             <p className="text-[11px] text-muted-foreground tabular-nums">
               {done}/{total} sets
             </p>
@@ -298,6 +316,20 @@ export function ActiveHomeWorkoutView({ active, library, onChange, onFinish, onD
           </div>
         )}
       </header>
+
+      {capped && (
+        <div role="status" className="ft-card ft-card-padded !py-3 border-amber-500/40 bg-amber-500/10 space-y-2">
+          <p className="text-sm font-bold text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
+            <AlertTriangle className="h-4 w-4 shrink-0" /> Timer stopped after 3 hours
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Looks like this workout was left running. Duration is capped at 3h. Save what you logged or discard it.
+          </p>
+          <button type="button" className="ft-btn ft-btn--primary ft-btn--sm ft-btn--block" onClick={() => setConfirmFinish(true)}>
+            <Check className="h-4 w-4" /> Finish workout
+          </button>
+        </div>
+      )}
 
       {active.exercises.length === 0 && (
         <div className="ft-card ft-card-padded text-center text-sm text-muted-foreground">
@@ -370,12 +402,12 @@ export function ActiveHomeWorkoutView({ active, library, onChange, onFinish, onD
                     <div
                       key={setIndex}
                       className={cn(
-                        'flex items-center gap-2 rounded-lg border px-2 py-1.5',
+                        'flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-lg border px-2 py-1.5',
                         set.done ? 'border-green-500/40 bg-green-500/5' : 'border-border'
                       )}
                     >
                       <span className="text-xs font-black text-muted-foreground w-10 shrink-0">Set {setIndex + 1}</span>
-                      <div className="flex items-center gap-1 flex-1 min-w-0">
+                      <div className="flex items-center gap-1 min-w-0">
                         <button
                           type="button"
                           className="ft-library-icon-btn"
@@ -402,6 +434,7 @@ export function ActiveHomeWorkoutView({ active, library, onChange, onFinish, onD
                         </button>
                         <span className="text-xs text-muted-foreground">{ex.measure === 'time' ? 'sec' : 'reps'}</span>
                       </div>
+                      <div className="ml-auto flex items-center gap-1 shrink-0">
                       {ex.measure === 'time' && renderTimedControls(ex, exIndex, setIndex)}
                       <button
                         type="button"
@@ -428,6 +461,7 @@ export function ActiveHomeWorkoutView({ active, library, onChange, onFinish, onD
                           <X className="h-3.5 w-3.5" />
                         </button>
                       )}
+                      </div>
                     </div>
                   ))}
                   <div className="flex justify-between pt-1">
@@ -487,49 +521,108 @@ export function ActiveHomeWorkoutView({ active, library, onChange, onFinish, onD
         </button>
       )}
 
-      {confirmFinish ? (
-        <div className="ft-card ft-card-padded space-y-3">
-          <p className="font-bold">Finish workout?</p>
-          <p className="text-sm text-muted-foreground">
-            {done === 0
-              ? 'No sets are logged yet — log at least one set to save this workout.'
-              : `${done} completed set${done === 1 ? '' : 's'} will be saved to your home workout history.`}
-          </p>
-          <textarea
-            className="ft-textarea min-h-[60px]"
-            placeholder="How did it feel? (optional)"
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            maxLength={300}
-          />
-          <div className="flex flex-wrap gap-2 justify-end">
-            <button
-              type="button"
-              className="ft-btn ft-btn--ghost text-red-500"
-              onClick={() => {
-                if (window.confirm('Discard this workout? Nothing will be saved.')) onDiscard();
-              }}
-            >
-              Discard
-            </button>
-            <button type="button" className="ft-btn ft-btn--secondary" onClick={() => setConfirmFinish(false)}>
-              Keep going
-            </button>
-            <button type="button" className="ft-btn ft-btn--primary" disabled={done === 0} onClick={() => onFinish(notes)}>
-              Save workout
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="ft-action-bar">
-          <button
-            type="button"
-            className="ft-btn ft-btn--primary ft-btn--lg ft-btn--block"
-            onClick={() => setConfirmFinish(true)}
+      <div className="ft-action-bar">
+        <button
+          type="button"
+          className="ft-btn ft-btn--primary ft-btn--lg ft-btn--block"
+          onClick={() => setConfirmFinish(true)}
+        >
+          <Check className="h-5 w-5" />
+          Finish workout ({done}/{total})
+        </button>
+      </div>
+
+      {confirmFinish && (
+        <div
+          className="ft-overlay !items-end sm:!items-center !p-0 sm:!p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setConfirmFinish(false);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="home-finish-title"
+            className="ft-modal w-full sm:max-w-md !rounded-b-none sm:!rounded-2xl max-h-[92dvh] overflow-y-auto space-y-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
           >
-            <Check className="h-5 w-5" />
-            Finish workout ({done}/{total})
-          </button>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 id="home-finish-title" className="ft-title-lg">Finish workout?</h2>
+                <p className="text-xs text-muted-foreground mt-0.5 truncate">
+                  {active.title} · started {startedLabel}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="ft-library-icon-btn shrink-0"
+                onClick={() => setConfirmFinish(false)}
+                aria-label="Close"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { label: 'Time', value: formatDuration(elapsed) },
+                { label: 'Sets', value: `${done}/${total}` },
+                { label: doneSeconds > 0 && doneReps === 0 ? 'Timed' : 'Reps', value: doneSeconds > 0 && doneReps === 0 ? formatDuration(doneSeconds) : String(doneReps) },
+              ].map((m) => (
+                <div key={m.label} className="rounded-xl bg-muted/50 px-2 py-2 text-center min-w-0">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{m.label}</p>
+                  <p className="text-base font-black tabular-nums truncate">{m.value}</p>
+                </div>
+              ))}
+            </div>
+
+            {done === 0 ? (
+              <p className="text-sm rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-300 px-3 py-2">
+                No sets logged yet. Log at least one set to save, or discard this workout.
+              </p>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                {done} completed set{done === 1 ? '' : 's'} will be saved to your history.
+                {done < total && ` ${total - done} unlogged set${total - done === 1 ? '' : 's'} will be skipped.`}
+              </p>
+            )}
+
+            <textarea
+              className="ft-textarea min-h-[60px] w-full"
+              placeholder="How did it feel? (optional)"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              maxLength={300}
+            />
+
+            <div className="space-y-2">
+              <button
+                type="button"
+                className="ft-btn ft-btn--primary ft-btn--lg ft-btn--block"
+                disabled={done === 0}
+                onClick={() => onFinish(notes)}
+              >
+                <Save className="h-5 w-5" /> Save workout
+              </button>
+              <button
+                type="button"
+                className="ft-btn ft-btn--secondary ft-btn--block"
+                onClick={() => setConfirmFinish(false)}
+              >
+                <ArrowLeft className="h-4 w-4" /> Keep going
+              </button>
+              <div className="pt-2 border-t border-border">
+                <button
+                  type="button"
+                  className="ft-btn ft-btn--ghost ft-btn--block !text-red-500 hover:!bg-red-500/10"
+                  onClick={() => {
+                    if (window.confirm('Discard this workout? Nothing will be saved.')) onDiscard();
+                  }}
+                >
+                  <Trash2 className="h-4 w-4" /> Discard workout
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
 

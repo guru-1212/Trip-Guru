@@ -26,7 +26,7 @@ import {
   type HomeFocus,
   type HomeRoutine,
 } from '@/workout/homeWorkout';
-import { generateId } from '@/workout/utils';
+import { formatMinutes, generateId } from '@/workout/utils';
 import { cn } from '@/lib/utils';
 
 type Tab = 'start' | 'history';
@@ -136,7 +136,7 @@ export default function HomeWorkoutPage() {
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <h1 className="ft-title-lg flex items-center gap-2">
-              <House className="h-6 w-6 text-primary" /> Home Workout
+              <House className="h-6 w-6 text-primary shrink-0" /> Home Workout
             </h1>
             <p className="ft-subtitle mt-1">No equipment — just bodyweight. Pick a routine or build your own.</p>
           </div>
@@ -147,7 +147,7 @@ export default function HomeWorkoutPage() {
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[
-            { label: 'Today', value: `${stats.todaySessions} · ${stats.todayMinutes}m`, icon: Clock },
+            { label: 'Today', value: `${stats.todaySessions} · ${formatMinutes(stats.todayMinutes)}`, icon: Clock },
             { label: 'This week', value: String(stats.weekSessions), icon: Flame },
             { label: 'Streak', value: `${stats.streakDays} day${stats.streakDays === 1 ? '' : 's'}`, icon: Trophy },
             { label: 'All time', value: String(stats.totalSessions), icon: History },
@@ -221,7 +221,7 @@ export default function HomeWorkoutPage() {
                           <p className="font-bold">{routine.name}</p>
                           <p className="text-xs text-muted-foreground mt-0.5">{routine.description}</p>
                           <p className="text-[11px] font-semibold text-muted-foreground mt-1.5">
-                            {list.length} exercises · ~{estimateHomeMinutes(list)} min · {routine.level}
+                            {list.length} exercises · ~{formatMinutes(estimateHomeMinutes(list))} · {routine.level}
                           </p>
                         </div>
                       </div>
@@ -233,12 +233,12 @@ export default function HomeWorkoutPage() {
                       {open && (
                         <ol className="text-sm space-y-1">
                           {list.map((e, i) => (
-                            <li key={e.id} className="flex items-center gap-2">
-                              <span className="text-muted-foreground tabular-nums w-5">{i + 1}.</span>
-                              <button type="button" className="font-semibold hover:underline text-left" onClick={() => setPreview(e)}>
+                            <li key={e.id} className="flex items-center gap-2 min-w-0">
+                              <span className="text-muted-foreground tabular-nums w-5 shrink-0">{i + 1}.</span>
+                              <button type="button" className="font-semibold hover:underline text-left min-w-0 truncate" onClick={() => setPreview(e)}>
                                 {e.name}
                               </button>
-                              <span className="text-muted-foreground text-xs ml-auto">{describeHomePrescription(e)}</span>
+                              <span className="text-muted-foreground text-xs ml-auto shrink-0 text-right">{describeHomePrescription(e)}</span>
                             </li>
                           ))}
                         </ol>
@@ -356,18 +356,23 @@ export default function HomeWorkoutPage() {
           <div className="ft-action-bar">
             <button
               type="button"
-              className="ft-btn ft-btn--ghost ft-btn--sm shrink-0 inline-flex items-center gap-1"
+              className="ft-btn ft-btn--ghost ft-btn--sm shrink-0 inline-flex items-center gap-1 !px-2.5"
               onClick={() => setSelected([])}
+              aria-label="Clear selection"
             >
-              <X className="h-4 w-4" /> Clear
+              <X className="h-4 w-4" /> <span className="max-[399px]:sr-only">Clear</span>
             </button>
             <button
               type="button"
-              className="ft-btn ft-btn--primary ft-btn--block inline-flex items-center justify-center gap-1.5"
+              className="ft-btn ft-btn--primary ft-btn--block inline-flex items-center justify-center gap-1.5 min-w-0 whitespace-nowrap"
               onClick={() => startSession(selectedExercises, 'Custom Home Workout')}
             >
-              <Play className="h-4 w-4" />
-              Start {selected.length} exercise{selected.length === 1 ? '' : 's'} · ~{estimateHomeMinutes(selectedExercises)} min
+              <Play className="h-4 w-4 shrink-0" />
+              <span className="truncate">
+                Start {selected.length}
+                <span className="max-[399px]:hidden"> exercise{selected.length === 1 ? '' : 's'}</span> · ~
+                {formatMinutes(estimateHomeMinutes(selectedExercises))}
+              </span>
             </button>
           </div>
         )}

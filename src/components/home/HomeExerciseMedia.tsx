@@ -80,16 +80,16 @@ export function HomeMediaPreview({ exercise, onClose }: HomeMediaPreviewProps) {
         className="absolute inset-0 bg-black/90 backdrop-blur-sm"
         onClick={onClose}
       />
-      <div className="relative z-10 w-full max-w-lg flex flex-col items-center gap-3">
+      <div className="relative z-10 w-full max-w-lg max-h-full overflow-y-auto flex flex-col items-center gap-3 py-2">
         {exercise.mediaUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={exercise.mediaUrl}
             alt={exercise.name}
-            className="max-w-full max-h-[65vh] object-contain rounded-xl shadow-2xl bg-white"
+            className="max-w-full max-h-[55dvh] object-contain rounded-xl shadow-2xl bg-white"
           />
         ) : (
-          <HomeExerciseMedia exercise={exercise} className="h-48 w-48" />
+          <HomeExerciseMedia exercise={exercise} className="h-40 w-40 min-[400px]:h-48 min-[400px]:w-48" />
         )}
         <p className="text-base font-bold text-white text-center">{exercise.name}</p>
         {exercise.tips.length > 0 && (

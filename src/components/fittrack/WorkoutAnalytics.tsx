@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import dayjs from 'dayjs';
+import { formatMinutes } from '@/workout/utils';
 import {
   BarChart,
   Bar,
@@ -77,7 +78,7 @@ export function WorkoutAnalytics() {
         <OverviewCard label="Total Workouts" value={String(overview.totalWorkouts)} trend={overview.trends.workouts} />
         <OverviewCard label="Rest Days" value={String(overview.restDays)} trend={overview.trends.rest} invert />
         <OverviewCard label="Training Hours" value={`${overview.trainingHours}h`} trend={overview.trends.hours} />
-        <OverviewCard label="Avg Duration" value={`${overview.avgDuration} min`} trend={Math.round(overview.trends.duration / 60)} />
+        <OverviewCard label="Avg Duration" value={formatMinutes(overview.avgDuration)} trend={Math.round(overview.trends.duration / 60)} />
       </div>
 
       {/* Volume Analysis */}

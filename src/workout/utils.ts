@@ -104,10 +104,51 @@ export function suggestWeight(
   return lastWeight;
 }
 
+/**
+ * Human duration for finished workouts and totals: "1h 9m", "45m", "30s".
+ * (A 69-minute workout reads "1h 9m", not "69:05".)
+ */
 export function formatDuration(seconds: number): string {
-  const m = Math.floor(seconds / 60);
-  const s = seconds % 60;
-  return `${m}:${s.toString().padStart(2, '0')}`;
+  const total = Math.max(0, Math.round(Number(seconds) || 0));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  if (h > 0) return m > 0 ? `${h}h ${m}m` : `${h}h`;
+  if (m > 0) return `${m}m`;
+  return `${total}s`;
+}
+
+/** Duration given in whole minutes, e.g. averages and estimates: 69 → "1h 9m". */
+export function formatMinutes(minutes: number): string {
+  const total = Math.max(0, Math.round(Number(minutes) || 0));
+  if (total === 0) return '0m';
+  return formatDuration(total * 60);
+}
+
+/**
+ * A workout clock stops by itself after 3 hours (people forget to finish).
+ * The session is kept; it is saved or discarded by the user, and the saved
+ * duration never exceeds this.
+ */
+export const MAX_WORKOUT_SECONDS = 3 * 60 * 60;
+
+/** Seconds since `startedAt`, frozen at MAX_WORKOUT_SECONDS. */
+export function workoutElapsedSeconds(startedAt: number, now: number = Date.now()): number {
+  if (!Number.isFinite(startedAt)) return 0;
+  return Math.min(MAX_WORKOUT_SECONDS, Math.max(0, Math.floor((now - startedAt) / 1000)));
+}
+
+export function isWorkoutTimerCapped(startedAt: number, now: number = Date.now()): boolean {
+  return workoutElapsedSeconds(startedAt, now) >= MAX_WORKOUT_SECONDS;
+}
+
+/** Running stopwatch: "9:05" under an hour, "1:09:05" after. */
+export function formatClock(seconds: number): string {
+  const total = Math.max(0, Math.floor(Number(seconds) || 0));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  const ss = s.toString().padStart(2, '0');
+  return h > 0 ? `${h}:${m.toString().padStart(2, '0')}:${ss}` : `${m}:${ss}`;
 }
 
 export function formatCountdownHMS(totalSeconds: number): string {

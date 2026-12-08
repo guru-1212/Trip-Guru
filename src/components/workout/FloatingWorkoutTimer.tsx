@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Timer } from 'lucide-react';
-import { formatCountdownHMS } from '@/workout/utils';
+import { signalNavigationStart } from '@/components/common/NavigationProgress';
+import { MAX_WORKOUT_SECONDS, formatCountdownHMS, isWorkoutTimerCapped, workoutElapsedSeconds } from '@/workout/utils';
 
 const POS_STORAGE_KEY = 'ft-workout-timer-pos';
 
@@ -49,10 +50,17 @@ export function FloatingWorkoutTimer({
   });
 
   useEffect(() => {
-    const tick = () => setElapsed(Math.floor((Date.now() - startedAt) / 1000));
+    // Frozen at 3h, same as the workout page.
+    let id: ReturnType<typeof setInterval> | undefined;
+    const tick = () => {
+      setElapsed(workoutElapsedSeconds(startedAt));
+      if (isWorkoutTimerCapped(startedAt) && id) clearInterval(id);
+    };
     tick();
-    const id = setInterval(tick, 1000);
-    return () => clearInterval(id);
+    if (!isWorkoutTimerCapped(startedAt)) id = setInterval(tick, 1000);
+    return () => {
+      if (id) clearInterval(id);
+    };
   }, [startedAt]);
 
   const clampPosition = useCallback((x: number, y: number) => {
@@ -91,7 +99,10 @@ export function FloatingWorkoutTimer({
   const onPointerUp = (e: React.PointerEvent) => {
     if (!dragRef.current.active || dragRef.current.pointerId !== e.pointerId) return;
     (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
-    if (!dragRef.current.moved) router.push(workoutHref);
+    if (!dragRef.current.moved && window.location.pathname !== workoutHref) {
+      signalNavigationStart();
+      router.push(workoutHref);
+    }
     dragRef.current.active = false;
   };
 
@@ -123,7 +134,10 @@ export function FloatingWorkoutTimer({
         <Timer className="h-4 w-4 shrink-0 text-primary" />
         <div className="min-w-0">
           <p className="ft-workout-float-label truncate">{splitName}</p>
-          <p className="ft-workout-float-time tabular-nums">{formatCountdownHMS(elapsed)}</p>
+          <p className="ft-workout-float-time tabular-nums">
+            {formatCountdownHMS(elapsed)}
+            {elapsed >= MAX_WORKOUT_SECONDS && <span className="text-amber-500 text-[10px] font-bold"> · stopped</span>}
+          </p>
         </div>
       </div>
     </div>

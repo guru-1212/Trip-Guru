@@ -12,6 +12,7 @@
  */
 import dayjs from 'dayjs';
 import type { Difficulty, MuscleGroup } from './types';
+import { MAX_WORKOUT_SECONDS, formatDuration } from './utils';
 
 export type HomeFocus = 'Full Body' | 'Upper Body' | 'Lower Body' | 'Core' | 'Cardio';
 
@@ -458,7 +459,8 @@ export function buildHomeWorkoutSession(
     date: dayjs(active.startedAt).format('YYYY-MM-DD'),
     startedAt: active.startedAt,
     completedAt: opts.now,
-    duration: Math.max(0, Math.round((opts.now - active.startedAt) / 1000)),
+    // A forgotten session is capped at 3h like the live clock.
+    duration: Math.min(MAX_WORKOUT_SECONDS, Math.max(0, Math.round((opts.now - active.startedAt) / 1000))),
     title: active.title.trim() || 'Home Workout',
     exercises,
     totalSets,
@@ -520,10 +522,9 @@ export function groupHomeSessionsByDate(
 }
 
 export function formatHomeSessionShareText(session: HomeWorkoutSession): string {
-  const mins = Math.max(1, Math.round(session.duration / 60));
   const lines = [
     `🏠 ${session.title} — ${dayjs(session.date).format('MMM D, YYYY')}`,
-    `${mins} min · ${session.totalSets} sets${session.totalReps ? ` · ${session.totalReps} reps` : ''}${
+    `${formatDuration(Math.max(60, session.duration))} · ${session.totalSets} sets${session.totalReps ? ` · ${session.totalReps} reps` : ''}${
       session.totalSeconds ? ` · ${formatHomeTarget('time', session.totalSeconds)} holds` : ''
     }`,
     '--------------------------------',

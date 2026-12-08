@@ -92,17 +92,17 @@ export function HomeExerciseLibraryManager({ search, bodyPart, imageFilter }: Ho
 
     return (
       <div key={ex.id} className="ft-sequence-exercise-block ft-library-exercise-block">
-        <div className="ft-sequence-row ft-sequence-row--exercise gap-3">
-          <span className="ft-sequence-index">{index + 1}</span>
+        <div className="ft-sequence-row ft-sequence-row--exercise gap-2 min-[400px]:gap-3">
+          <span className="ft-sequence-index max-[399px]:!hidden">{index + 1}</span>
           <HomeExerciseMedia
             exercise={ex}
-            className="h-12 w-12"
+            className="h-10 w-10 min-[400px]:h-12 min-[400px]:w-12 shrink-0"
             showBadge
             onClick={() => setPreview(ex)}
           />
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold truncate flex items-center gap-1.5">
-              {ex.name}
+            <p className="text-sm font-semibold flex items-center gap-1.5 min-w-0">
+              <span className="truncate">{ex.name}</span>
               {!ex.builtIn && (
                 <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-primary/10 text-primary">
                   Custom
@@ -197,7 +197,7 @@ export function HomeExerciseLibraryManager({ search, bodyPart, imageFilter }: Ho
 
         {urlOpen && (
           <div className="ft-library-url-panel">
-            <div className="flex gap-2">
+            <div className="flex gap-2 min-w-0">
               <input
                 type="url"
                 className="ft-input !h-8 text-xs flex-1 min-w-0"

@@ -57,6 +57,9 @@ Data access: `src/firebase/*.firestore.ts`; the barrel `src/firebase/firestore.t
 - `ActiveWorkoutState.pickOrder` (`${exerciseId}::${variation}` keys) is the user's sequence; keep `exercises` in sync via `orderActiveWorkoutExercises` and save through it in `confirmFinish`. History/share read the saved array order.
 - `addedExerciseIds` stores bare exercise ids; `pickOrder` stores composite keys.
 
+- Workout clocks (gym page, floating timer, home live session) freeze at `MAX_WORKOUT_SECONDS` (3h, `src/workout/utils.ts`); saved durations are capped too. Durations display via `formatDuration` ("1h 9m"); running clocks via `formatClock` / `formatCountdownHMS`.
+- `/fittrack/history` is day-wise: `buildDayHistory` (`src/workout/dayHistory.ts`) merges gym and home sessions per day with totals. Read-only over existing collections.
+
 ## 6. Notifications
 
 Cloud Functions (`functions/src/index.ts`): `sendFitTrackInvite`, `onFitTrackWorkoutCreated`, `onFitTrackProfileWritten`, `onWaterSettingsWritten`, `onWaterLogWritten`, `dispatchFitTrackReminders` (every 5 min), `rescheduleWaterRemindersCallable`. Helpers: `notifications.ts` (`sendPushToUser`, `sendMulticastPush` — always sets `data.url`), `fittrackReminders.ts`, `waterReminders.ts`.
