@@ -17,3 +17,6 @@ firebase-debug.log
 firebase-debug.*.log
 .firebase/
 public/mediapipe
+
+# test bundles
+.test-build

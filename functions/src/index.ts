@@ -138,3 +138,11 @@ export const rescheduleWaterRemindersCallable = onCall(async (request) => {
   const scheduled = await rescheduleWaterReminders(uid);
   return { ok: true, scheduled };
 });
+
+/* ------------------------------------------------------------------ AI integration
+ * askAi — in-app assistant (Gemini API) for the signed-in user.
+ * mcp   — remote MCP server + OAuth 2.1 for ChatGPT / Claude / Gemini connected apps.
+ * Both share one tool layer (src/ai/registry.ts) that reuses the app's own logic.
+ */
+export { askAi } from './ai/askAi';
+export { mcp } from './ai/mcp/http';
