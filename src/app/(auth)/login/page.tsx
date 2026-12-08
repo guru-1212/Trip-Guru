@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { signInWithEmailOrPhone } from '@/firebase/auth';
+import { takeAfterLogin } from '@/lib/ai/afterLogin';
 import { isEmail } from '@/lib/utils';
 
 const schema = z.object({
@@ -43,7 +44,7 @@ export default function LoginPage() {
     setLoading(true);
     try {
       await signInWithEmailOrPhone(data.email, data.password);
-      router.push('/fittrack/dashboard');
+      router.push(takeAfterLogin() ?? '/fittrack/dashboard');
     } catch (e) {
       const msg = (e as { message?: string }).message ?? 'Login failed';
       if (msg.includes('auth/invalid-credential') || msg.includes('auth/wrong-password')) {

@@ -20,11 +20,13 @@ import {
   Sparkles,
   PersonStanding,
   House,
+  Bot,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const navItems = [
   { href: '/fittrack/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/fittrack/ask-ai', label: 'Ask AI', icon: Bot },
   { href: '/fittrack/water', label: 'Water', icon: Droplets },
   { href: '/fittrack/diet', label: 'Diet', icon: Utensils },
   { href: '/fittrack/workout', label: 'Workout', icon: Dumbbell },

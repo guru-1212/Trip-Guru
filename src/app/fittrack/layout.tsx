@@ -13,6 +13,7 @@ import { FitTrackSharedBanner } from '@/components/workout/FitTrackSharedBanner'
 import { FitTrackCelebrationProvider } from '@/components/fittrack/FitTrackCelebrationProvider';
 import { WeeklyWeighInPopup } from '@/components/fittrack/WeeklyWeighInPopup';
 import { NavigationProgress } from '@/components/common/NavigationProgress';
+import { AskAiLauncher } from '@/components/ai/AskAiLauncher';
 import '@/fittrack/fittrack.css';
 
 function FitTrackShell({ children }: { children: React.ReactNode }) {
@@ -41,6 +42,7 @@ function FitTrackShell({ children }: { children: React.ReactNode }) {
       <WorkoutBottomNav />
       <GlobalWorkoutTimer />
       <GlobalRestTimer />
+      <AskAiLauncher />
     </div>
   );
 }
