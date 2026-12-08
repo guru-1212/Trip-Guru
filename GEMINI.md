@@ -23,7 +23,7 @@
 
 - **Next.js 14** App Router, TypeScript, Tailwind, shadcn/ui (`src/components/ui`)
 - **State:** `src/workout/WorkoutContext.tsx` (React context fed by Firestore `onSnapshot` in `src/hooks/useFitTrackSync.ts`). Redux holds **only** `auth` (`src/features/auth`, `useAuth()`).
-- **Firebase:** Auth, Firestore, Storage, FCM, Cloud Functions (`functions/`). No REST API.
+- **Firebase:** Auth, Firestore, Storage, FCM, Cloud Functions (`functions/`). No REST API for the app itself; the AI integration adds the `askAi` callable and the `/mcp` endpoint (see §9).
 - **Forms:** React Hook Form + Zod (auth pages). **PWA:** `next-pwa`; `npm run messaging-sw` after env changes.
 - Unit tests are plain `tsx` scripts: `npm test` runs `src/workout/fittrack.test.ts` and `src/lib/nutrition/dietImportParser.test.ts`.
 
@@ -89,7 +89,22 @@ Client: `src/services/fcmService.ts` (token lifecycle), `FCMProvider` (foregroun
 - `npm run firebase:deploy` deploys rules, indexes, storage and functions (`scripts/deploy-functions.js`)
 - Google Calendar: `src/services/googleCalendarService.ts` looks the app calendar up by name (`FitTrack Reminders`, legacy `Trip-Guru Reminders` still matched)
 
-## 9. Git discipline
+## 9. AI integration (Ask AI + MCP)
+
+Full guide: `docs/AI_INTEGRATION.md`.
+
+- **One tool layer:** `functions/src/ai/registry.ts` holds the catalogue, and `executeTool()` is the only execution path: scopes → validation → confirmation for writes → rate limit → audit. Two front doors use it:
+  - `askAi`: the Gemini API callable behind `/fittrack/ask-ai`. The chat UI is `src/components/ai/AskAiChat.tsx`, used both by that page and by the floating `AskAiLauncher` button that `src/app/fittrack/layout.tsx` mounts on every FitTrack page. The launcher is hidden on the Ask AI page itself, and it moves higher while a workout is active and on the Diet page, so it doesn't cover the timer or the "+" button.
+  - `mcp`: the remote MCP server plus OAuth 2.1, at `/mcp`, `/mcp-auth/*` and `/.well-known/oauth-*` through Hosting rewrites. `/connect-ai` is the consent and connections page.
+- **Shared logic:** tools import the app's own logic from `src/` (`@/workout/*`, `@/lib/nutrition/*`) via the esbuild bundle (`functions/build.mjs`; `npm run build` = `tsc --noEmit` + esbuild). Keep those modules free of browser-only and client-SDK imports.
+- **Data access:** `functions/src/ai/repo.ts` mirrors the paths and write semantics of `src/firebase/*.firestore.ts` (totals, `completed`, PRs and habits on workout save). If you change a write in the app, change it there too.
+- **Tool rules:** a new tool goes in `functions/src/ai/tools/*` through `defineTool` and is listed in its module's array.
+  - Write tools need `preview()`.
+  - Never take a user id as input; the user comes from `ToolContext`.
+  - There are no delete tools.
+- **Tests:** `cd functions && npm test` runs against in-memory Firestore and Gemini fakes, with no emulator needed.
+
+## 10. Git discipline
 
 - Small commits; do not commit `.env.local`, secrets, or generated `public/firebase-config.json` / `push-config.json` churn
 - Do not amend or force-push unless asked
