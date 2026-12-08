@@ -20,10 +20,13 @@ service cloud.firestore {
       allow delete: if isOwner(uid);
     }
     // FitTrack, water and nutrition data live under users/{uid}/...
+    // Private: only the owner and accepted training partners (previously any
+    // signed-in user could read everyone's workouts, diet and body weight).
     match /users/{uid}/{document=**} {
-      allow read: if isAuth();
-      allow write: if isOwner(uid) || isFitTrackPartner(uid);
+      allow read, write: if isAuth() && (isOwner(uid) || isFitTrackPartner(uid));
     }
+    // AI integration collections (aiOAuth*, aiAuditLogs, aiRateLimits) intentionally
+    // have no rules: denied to all clients, used only by Cloud Functions (Admin SDK).
     match /fittrackPartners/{memberId} {
       allow read: if isAuth();
       allow create: if isAuth();
