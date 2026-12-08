@@ -1019,6 +1019,15 @@ export function WorkoutProvider({ children }: { children: React.ReactNode }) {
   const deleteWorkout = useCallback((id: string) => {
     setWorkouts((prev) => {
       const next = prev.filter((w) => w.id !== id);
+      const removed = prev.find((w) => w.id === id);
+      if (removed) {
+        // A record set in the deleted session must not stay behind.
+        setPRs((p) => {
+          const nextPrs = recomputePRsForExercises(next, removed.exercises.map((ex) => ex.exerciseId), p);
+          persistState({ prs: nextPrs });
+          return nextPrs;
+        });
+      }
       setHabits((h) => {
         const synced = syncWorkoutHabits(next, h);
         persistState({ habits: synced });

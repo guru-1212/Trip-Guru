@@ -48,6 +48,7 @@ import {
   type ExerciseInfo,
 } from './shared';
 import { defineTool } from './tool';
+import { fillMissedWorkouts } from './backfill';
 
 /* ------------------------------------------------------------------- reads */
 
@@ -742,4 +743,5 @@ export const workoutTools = [
   getWorkoutConsistency,
   logWorkout,
   updateWorkoutLog,
+  fillMissedWorkouts,
 ];

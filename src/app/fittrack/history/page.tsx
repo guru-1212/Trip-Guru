@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import dayjs from 'dayjs';
-import { History, Share2, Timer, TrendingUp, Dumbbell, Filter, Target as TargetIcon, House, Clock, ChevronDown } from 'lucide-react';
+import { History, Share2, Timer, TrendingUp, Dumbbell, Filter, Target as TargetIcon, House, Clock, ChevronDown, Trash2 } from 'lucide-react';
 import { PageTransition } from '@/components/workout/PageTransition';
 import { useWorkoutStore } from '@/workout/WorkoutContext';
 import { formatDuration, formatWeight, toSubVariationLabel } from '@/workout/utils';
@@ -26,7 +26,7 @@ const KIND_OPTIONS: { id: HistoryKind; label: string; icon: typeof Dumbbell | nu
 const MUSCLE_FILTERS = ['All', ...MUSCLE_GROUPS];
 
 export default function HistoryPage() {
-  const { workouts, profile, hydrated, targets, targetAttempts } = useWorkoutStore();
+  const { workouts, profile, hydrated, targets, targetAttempts, deleteWorkout } = useWorkoutStore();
   const { sessions: homeSessions, uid: currentUid, deleteSession: deleteHomeSession } = useHomeWorkouts();
   const [muscleFilter, setMuscleFilter] = useState('All');
   const [kind, setKind] = useState<HistoryKind>('all');
@@ -181,6 +181,18 @@ export default function HistoryPage() {
           >
             <Share2 className="h-4 w-4" />
             <span className="hidden sm:inline">{copiedId === workout.id ? 'Copied!' : 'Share'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (window.confirm(`Delete the ${workout.splitName} workout of ${dayjs(workout.date).format('D MMM YYYY')}? This cannot be undone.`)) {
+                deleteWorkout(workout.id);
+              }
+            }}
+            className="ft-btn ft-btn--ghost ft-btn--sm shrink-0 !px-2.5 text-destructive"
+            aria-label="Delete workout"
+          >
+            <Trash2 className="h-4 w-4" />
           </button>
         </div>
 

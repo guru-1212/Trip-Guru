@@ -65,7 +65,8 @@ export const onFitTrackWorkoutCreated = onDocumentCreated(
   async (event) => {
     const uid = event.params.uid;
     const workout = event.data?.data();
-    if (!workout) return;
+    // Days filled in afterwards (log_missed_workouts) are not new training: no push, no reminder.
+    if (!workout || workout.backfilledFrom) return;
 
     const split = (workout.splitId as string) || 'workout';
     const exerciseCount = Array.isArray(workout.exercises) ? workout.exercises.length : 0;
